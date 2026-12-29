@@ -1,0 +1,32 @@
+GIBITECA KAPOW - VERSAO OFFLINE
+
+1) COLOCAR NO AR (uma vez so, gratis, pelo GitHub Pages)
+   - Descompacte este ZIP.
+   - Entre em github.com e crie um repositorio novo, publico, chamado gibiteca.
+   - Em "Add file" > "Upload files", envie TODOS os arquivos desta pasta e toque em "Commit changes".
+   - Em "Settings" > "Pages", em "Branch", escolha "main" e "/ (root)" e toque em "Save".
+   - Em 1 ou 2 minutos o site fica em https://SEU-USUARIO.github.io/gibiteca/
+
+2) INSTALAR NO IPHONE OU IPAD
+   - Abra esse endereco no Safari.
+   - Toque em Compartilhar > Adicionar a Tela de Inicio.
+   - Abra a Gibiteca pelo icone novo, ainda com internet.
+   - Em Definicoes, espere aparecer "Modo offline: Pronto".
+
+3) IMPORTAR A SUA PASTA DE HQS
+   - Sempre pelo icone: a biblioteca dele e separada da do Safari.
+   - Se a pasta estiver no iCloud, baixe-a antes no app Arquivos
+     (segure a pasta > Baixar Agora / Manter Baixado).
+   - Toque em + > "Importar uma pasta inteira" e escolha a pasta (iPadOS 18.4 ou mais novo).
+   - iPadOS mais antigo: + > "Escolher arquivos", entre na pasta,
+     toque em Selecionar > Selecionar Tudo > Abrir.
+   - Deixe a tela aberta ate terminar. As HQs sao COPIADAS para o app,
+     entao precisa haver espaco livre no iPad.
+   - HQs novas na pasta? Importe de novo: so entram as que faltam.
+
+4) TESTAR
+   - Ligue o modo aviao e abra pelo icone.
+
+As HQs ficam so no seu aparelho; nada e enviado ao GitHub.
+Apagar o icone da Tela de Inicio apaga tambem a biblioteca dele.
+Guarde os arquivos originais.
