@@ -115,7 +115,9 @@ body.dropping::after{content:"Solte para importar";position:fixed;inset:12px;bor
 /* ---------- leitor ---------- */
 #rd{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:40;display:none;background:#000;transform-origin:50% 0;overflow:hidden}
 #rd.on{display:block}
-#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none;contain:strict;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* o iPad não deixa esconder hora, data e bateria: a página começa abaixo delas, e atrás fica a cor do papel da própria página (fundo do #rd) */
+:root{--bar:0px}:root.ipad{--bar:max(calc(var(--st) + 10px),42px)}
+#stage{position:absolute;inset:var(--bar) 0 0 0;overflow:hidden;touch-action:none;overscroll-behavior:none;contain:strict;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage:active{cursor:grabbing}
 .sheet{position:absolute;inset:0;overflow:hidden;contain:strict;will-change:transform}
 .zoom{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
@@ -124,10 +126,10 @@ body.dropping::after{content:"Solte para importar";position:fixed;inset:12px;bor
 #busy{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid #b9a8f544;border-top-color:var(--ac);animation:gira .8s linear infinite;display:none;pointer-events:none}.busy>#busy{display:block}@keyframes gira{to{transform:rotate(1turn)}}
 /* só os menus respeitam a área segura (entalhe e barra do sistema); a página usa a tela inteira */
 .hud{position:absolute;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);background:#121116;box-shadow:inset 0 0 0 1px #ffffff14;border-radius:24px;transition:transform .22s cubic-bezier(.2,.8,.25,1),opacity .22s;will-change:transform;z-index:2}
-.ht{top:calc(var(--st) + 10px);display:flex;align-items:center;gap:10px;padding:7px}.ttl{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ht .ic,.hb .ic{background:#ffffff14}
+.ht{top:calc(max(var(--st),var(--bar)) + 10px);display:flex;align-items:center;gap:10px;padding:7px}.ttl{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ht .ic,.hb .ic{background:#ffffff14}
 .anon{font-size:13px;font-weight:800;background:var(--ac);color:var(--acd);border-radius:99px;padding:3px 11px}
 .hb{bottom:calc(var(--sb) + 10px);padding:10px;max-width:900px;margin:0 auto}
-#rd.hide .ht{transform:translate3d(0,calc(-100% - var(--st) - 14px),0);opacity:0;pointer-events:none;visibility:hidden;transition:transform .22s,opacity .22s,visibility 0s .22s}
+#rd.hide .ht{transform:translate3d(0,calc(-100% - max(var(--st),var(--bar)) - 14px),0);opacity:0;pointer-events:none;visibility:hidden;transition:transform .22s,opacity .22s,visibility 0s .22s}
 #rd.hide .hb{transform:translate3d(0,calc(100% + var(--sb) + 14px),0);opacity:0;pointer-events:none;visibility:hidden;transition:transform .22s,opacity .22s,visibility 0s .22s}
 #film{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:84px;border-radius:14px;position:relative;overscroll-behavior:contain}#filmIn{position:relative;height:84px}
 #film button{position:absolute;left:0;top:4px;width:50px;height:76px;padding:0;border:0;border-radius:8px;background:var(--s3);overflow:hidden;color:var(--mut);font-size:13px;font-weight:700}#film img{width:100%;height:100%;object-fit:cover;display:block}#film button.on{box-shadow:0 0 0 3px var(--ac)}
@@ -137,9 +139,6 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
 @media(max-height:520px){#film{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tip{background:var(--s1);border-radius:18px;padding:16px 18px;margin-bottom:18px;color:var(--mut)}.tip>b{color:var(--ink);font-size:17px}.tip p b{color:var(--ink)}
-
-/* em tela cheia o iPad desenha um X próprio no canto: o menu do leitor desce o que o sistema pedir */
-#rd.full .hud.ht{margin-top:env(fullscreen-inset-top,0px)}
 </style>
 </head>
 <body>
@@ -4020,7 +4019,8 @@ $("ed").addEventListener("close",()=>{const m=LIB[EDIT?.id];if(m&&!R.open&&m.for
 /* Estrutura: #stage > .sheet (desliza ao virar a página) > .zoom (zoom e arraste) > .cp (página, com o recorte)
    Depois de montada, uma folha só muda por transform; o layout é calculado uma vez, por conta, sem ler o DOM. */
 const R={m:null,s:null,idx:0,view:[],cur:null,near:{},sheets:new Map(),tk:0,panel:false,panels:[],pi:0,pz:1,open:false,tick:null,lastAct:0,tx:0,py:0,anon:false,secs:0,hold:false};
-let VW=1,VH=1;
+let VW=1,VH=1,OY=0; /* OY: altura da linha de hora e bateria, que fica acima da página no app instalado no iPad */
+document.documentElement.classList.toggle("ipad",navigator.standalone===true&&IOS&&!/iP(hone|od)/.test(navigator.userAgent));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DPR=()=>Math.min(3,devicePixelRatio||1);
 const still=matchMedia("(prefers-reduced-motion:reduce)");
 const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:250}):setTimeout(f,40);
@@ -4090,28 +4090,17 @@ function setAnon(on){
 /* a posição é gravada na hora, num registro minúsculo: fechar o app de repente não perde a página */
 function savePos(i){if(R.anon)return;R.m.page=i;if(isText())R.m.loc=R.s.locOf(i);const t=R.m.posAt=Date.now();kvSet("pos:"+R.m.id,{id:R.m.id,page:i,loc:R.m.loc||null,pages:R.s.n,sec:R.m.seconds||0,seen:R.m.seen||"",t})}
 
-/* ---- tela cheia: única forma de esconder hora, data e bateria no iPad. Só pode ser pedida durante um toque ---- */
-const Full={want:IOS,
-  get can(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)},
-  get on(){return !!(document.fullscreenElement||document.webkitFullscreenElement)},
-  async enter(){const d=document.documentElement;await (d.requestFullscreen?d.requestFullscreen({navigationUI:"hide"}):d.webkitRequestFullscreen())},
-  async leave(){if(this.on)await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())},
-  auto(){if(IOS&&this.want&&this.can&&!this.on)this.enter().catch(()=>{})}
-};
-for(const t of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(t,()=>{$("rd").classList.toggle("full",Full.on);if(Full.on&&!R.open&&!R.opening)Full.leave().catch(()=>{})});
-
 /* ---- abrir e fechar ---- */
 async function openReader(id){
   const m=LIB[id];if(!m||R.open)return;
-  R.opening=true;Full.auto();
-  let s;try{toast("Abrindo…");s=await source(m)}catch(e){R.opening=false;Full.leave().catch(()=>{});toast(e.message);return}
-  R.opening=false;if(R.open)return;
+  let s;try{toast("Abrindo…");s=await source(m)}catch(e){toast(e.message);return}
+  if(R.open)return;
   $("toast").classList.remove("on");
   Object.assign(R,{m,s,open:true,panel:false,pi:0,pz:1,cur:null,near:{},tx:0,py:0,secs:0});R.sheets=new Map();
   $("rTitle").textContent=[m.title,m.number&&m.series?"#"+m.number:""].filter(Boolean).join(" ");
-  $("rAnon").hidden=!R.anon;$("rFull").hidden=!Full.can;$("rd").style.transform="";
+  $("rAnon").hidden=!R.anon;$("rFull").hidden=!document.fullscreenEnabled;$("rd").style.transform="";
   $("rd").classList.add("on");$("rd").classList.remove("hide");document.body.classList.add("reading");
-  const box=stage.getBoundingClientRect();VW=box.width||innerWidth;VH=box.height||innerHeight;
+  const box=stage.getBoundingClientRect();OY=box.top;VW=box.width||innerWidth;VH=box.height||innerHeight;
   if(!S.keep)S.z=1;applyLook();
   if(isText())await reflow();
   sizeSeen();
@@ -4123,7 +4112,7 @@ async function openReader(id){
 }
 function closeReader(){
   if(!R.open)return;R.open=false;R.tk++;clearInterval(R.tick);clearTimeout(quietT);stopMotion();endSlide();
-  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();Full.leave().catch(()=>{});
+  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   Win.clear();$("stage").replaceChildren();R.cur=null;R.near={};R.sheets.clear();
   if(R.m){if(!R.anon){touch(R.m.id);push("stats",500)}if(R.m.format!=="demo")closeBook(R.m.id)}
   R.s=null;wake();if(!R.anon)saveLocal();renderAll();
@@ -4426,12 +4415,12 @@ function startPan(p){const z=R.cur.z;G={mode:"pan",sx:p.x,sy:p.y,x0:z.x,y0:z.y,t
 stage.addEventListener("pointerdown",e=>{
   if(!R.open||!R.cur||(e.pointerType==="mouse"&&e.button))return;
   try{stage.setPointerCapture(e.pointerId)}catch(x){}
-  R.lastAct=Date.now();const p={x:e.clientX,y:e.clientY};pts.set(e.pointerId,p);
+  R.lastAct=Date.now();const p={x:e.clientX,y:e.clientY-OY};pts.set(e.pointerId,p);
   if(pts.size===1){const moving=!!(M.fling||M.glide);endSlide();stopMotion();const z=R.cur.z;G={mode:"tap",sx:p.x,sy:p.y,x0:z.x,y0:z.y,t0:performance.now(),log:[],moving,path:e.composedPath()}}
   else if(pts.size===2){clearTimeout(tapT);halt();stopMotion();busyMove();if(R.tx){R.tx=0;place(R.cur,0)}const c=two();G={mode:"pinch",c,z:{...R.cur.z}}}
 });
 stage.addEventListener("pointermove",e=>{
-  const p=pts.get(e.pointerId);if(!p||!G||!R.cur)return;p.x=e.clientX;p.y=e.clientY;
+  const p=pts.get(e.pointerId);if(!p||!G||!R.cur)return;p.x=e.clientX;p.y=e.clientY-OY;
   const c=R.cur,z=c.z;
   if(G.mode==="pinch"){
     if(pts.size<2)return;const q=two(),s=soft(G.z.s*q.d/G.c.d,Math.min(minZ(c),1),MAXZ),k=s/G.z.s;
@@ -4475,7 +4464,7 @@ function up(e){
   if(g.mode==="pull"){endPull(e.type!=="pointercancel"&&(R.py>VH*.18||(vy>.6&&R.py>40)));return}
   if(e.type==="pointercancel"||performance.now()-g.t0>500)return;
   if(g.moving){quiet();return}
-  tap(e.clientX,e.clientY,g.path);
+  tap(e.clientX,e.clientY-OY,g.path);
 }
 stage.addEventListener("pointerup",up);stage.addEventListener("pointercancel",up);
 function tap(x,y,path){
@@ -4497,7 +4486,7 @@ stage.addEventListener("wheel",e=>{
   const u=e.deltaMode===1?18:e.deltaMode===2?VH:1,dx=e.deltaX*u,dy=e.deltaY*u;
   if(e.ctrlKey||e.metaKey||(S.wheel==="zoom"&&!e.shiftKey)){
     halt();stopMotion();busyMove();const c=R.cur,k=Math.exp(-clamp(dy,-30,30)*.009);
-    if(R.panel)R.cur.z=at(c.z,e.clientX,e.clientY,clamp(c.z.s*k,.2,12));else{c.z=clampZ(c,at(c.z,e.clientX,e.clientY,clamp(c.z.s*k,Math.min(minZ(c),1),MAXZ)));clearTimeout(R.zt);R.zt=setTimeout(()=>{if(R.open&&R.cur)keepZ(R.cur.z.s)},200)}
+    if(R.panel)R.cur.z=at(c.z,e.clientX,e.clientY-OY,clamp(c.z.s*k,.2,12));else{c.z=clampZ(c,at(c.z,e.clientX,e.clientY-OY,clamp(c.z.s*k,Math.min(minZ(c),1),MAXZ)));clearTimeout(R.zt);R.zt=setTimeout(()=>{if(R.open&&R.cur)keepZ(R.cur.z.s)},200)}
     mark();quiet();
   }else if(!R.panel)e.shiftKey&&!dx?panBy(-dy,0):panBy(-dx,-dy);
 },{passive:false});
@@ -4544,9 +4533,7 @@ $("rPrev").onclick=()=>go(-sign(),true);
 $("rNext").onclick=()=>go(sign(),true);
 $("pg").oninput=e=>{R.lastAct=Date.now();const i=+e.target.value-1;$("rPos").textContent=`Página: ${i+1} de ${R.s.n}`;Film.center(i,true)};
 $("pg").onchange=e=>jump(+e.target.value-1);
-$("rFull").onclick=()=>{Full.want=!Full.on;(Full.on?Full.leave():Full.enter()).catch(()=>toast("Este navegador não permite tela cheia aqui."))};
-/* deslizar para baixo faz o iPad sair da tela cheia: o próximo toque na página volta para ela */
-stage.addEventListener("click",()=>{if(R.open)Full.auto()});
+$("rFull").onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast("Este navegador não permite tela cheia aqui."));
 $("rMenu").onclick=()=>Sheet.open("menu");
 let rzT;new ResizeObserver(([e])=>{const w=e.contentRect.width,h=e.contentRect.height;if(!R.open||!w||(w===VW&&h===VH))return;clearTimeout(rzT);rzT=setTimeout(()=>{if(!R.open)return;VW=w;VH=h;rebuild()},120)}).observe(stage);
 document.addEventListener("keydown",e=>{
