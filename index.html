@@ -137,6 +137,9 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
 @media(max-height:520px){#film{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tip{background:var(--s1);border-radius:18px;padding:16px 18px;margin-bottom:18px;color:var(--mut)}.tip>b{color:var(--ink);font-size:17px}.tip p b{color:var(--ink)}
+
+/* em tela cheia o iPad desenha um X próprio no canto: o menu do leitor desce o que o sistema pedir */
+#rd.full .hud.ht{margin-top:env(fullscreen-inset-top,0px)}
 </style>
 </head>
 <body>
@@ -4087,15 +4090,26 @@ function setAnon(on){
 /* a posição é gravada na hora, num registro minúsculo: fechar o app de repente não perde a página */
 function savePos(i){if(R.anon)return;R.m.page=i;if(isText())R.m.loc=R.s.locOf(i);const t=R.m.posAt=Date.now();kvSet("pos:"+R.m.id,{id:R.m.id,page:i,loc:R.m.loc||null,pages:R.s.n,sec:R.m.seconds||0,seen:R.m.seen||"",t})}
 
+/* ---- tela cheia: única forma de esconder hora, data e bateria no iPad. Só pode ser pedida durante um toque ---- */
+const Full={want:IOS,
+  get can(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)},
+  get on(){return !!(document.fullscreenElement||document.webkitFullscreenElement)},
+  async enter(){const d=document.documentElement;await (d.requestFullscreen?d.requestFullscreen({navigationUI:"hide"}):d.webkitRequestFullscreen())},
+  async leave(){if(this.on)await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())},
+  auto(){if(IOS&&this.want&&this.can&&!this.on)this.enter().catch(()=>{})}
+};
+for(const t of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(t,()=>{$("rd").classList.toggle("full",Full.on);if(Full.on&&!R.open&&!R.opening)Full.leave().catch(()=>{})});
+
 /* ---- abrir e fechar ---- */
 async function openReader(id){
   const m=LIB[id];if(!m||R.open)return;
-  let s;try{toast("Abrindo…");s=await source(m)}catch(e){toast(e.message);return}
-  if(R.open)return;
+  R.opening=true;Full.auto();
+  let s;try{toast("Abrindo…");s=await source(m)}catch(e){R.opening=false;Full.leave().catch(()=>{});toast(e.message);return}
+  R.opening=false;if(R.open)return;
   $("toast").classList.remove("on");
   Object.assign(R,{m,s,open:true,panel:false,pi:0,pz:1,cur:null,near:{},tx:0,py:0,secs:0});R.sheets=new Map();
   $("rTitle").textContent=[m.title,m.number&&m.series?"#"+m.number:""].filter(Boolean).join(" ");
-  $("rAnon").hidden=!R.anon;$("rFull").hidden=!document.fullscreenEnabled;$("rd").style.transform="";
+  $("rAnon").hidden=!R.anon;$("rFull").hidden=!Full.can;$("rd").style.transform="";
   $("rd").classList.add("on");$("rd").classList.remove("hide");document.body.classList.add("reading");
   const box=stage.getBoundingClientRect();VW=box.width||innerWidth;VH=box.height||innerHeight;
   if(!S.keep)S.z=1;applyLook();
@@ -4109,7 +4123,7 @@ async function openReader(id){
 }
 function closeReader(){
   if(!R.open)return;R.open=false;R.tk++;clearInterval(R.tick);clearTimeout(quietT);stopMotion();endSlide();
-  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();Full.leave().catch(()=>{});
   Win.clear();$("stage").replaceChildren();R.cur=null;R.near={};R.sheets.clear();
   if(R.m){if(!R.anon){touch(R.m.id);push("stats",500)}if(R.m.format!=="demo")closeBook(R.m.id)}
   R.s=null;wake();if(!R.anon)saveLocal();renderAll();
@@ -4530,7 +4544,9 @@ $("rPrev").onclick=()=>go(-sign(),true);
 $("rNext").onclick=()=>go(sign(),true);
 $("pg").oninput=e=>{R.lastAct=Date.now();const i=+e.target.value-1;$("rPos").textContent=`Página: ${i+1} de ${R.s.n}`;Film.center(i,true)};
 $("pg").onchange=e=>jump(+e.target.value-1);
-$("rFull").onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast("Este navegador não permite tela cheia aqui."));
+$("rFull").onclick=()=>{Full.want=!Full.on;(Full.on?Full.leave():Full.enter()).catch(()=>toast("Este navegador não permite tela cheia aqui."))};
+/* deslizar para baixo faz o iPad sair da tela cheia: o próximo toque na página volta para ela */
+stage.addEventListener("click",()=>{if(R.open)Full.auto()});
 $("rMenu").onclick=()=>Sheet.open("menu");
 let rzT;new ResizeObserver(([e])=>{const w=e.contentRect.width,h=e.contentRect.height;if(!R.open||!w||(w===VW&&h===VH))return;clearTimeout(rzT);rzT=setTimeout(()=>{if(!R.open)return;VW=w;VH=h;rebuild()},120)}).observe(stage);
 document.addEventListener("keydown",e=>{
