@@ -149,6 +149,19 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
 .cols{gap:14px;margin-bottom:18px}.cols.in{align-items:center;gap:10px}.cols.in h2{margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cols.in .btn{flex:none}
 #pkQ{border:0;background:var(--s3);border-radius:12px;padding:9px 13px;min-height:46px;width:100%;color:var(--ink)}#pkL{margin-top:12px}
 .pk{content-visibility:auto;contain-intrinsic-size:auto 76px;cursor:pointer}.pk img{width:40px;height:58px;border-radius:6px;object-fit:cover;flex:none;background:var(--s3)}.pk span{flex:1;overflow-wrap:anywhere}
+/* seleção, exclusão e fim da HQ */
+.cnt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.cnt .count{margin:0}.cnt .chip{font-size:14px}.sel .cnt .chip{visibility:hidden}
+.card .open,.card .open img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sel #grid .more,.sel .dock{display:none}.sel #grid .open::after{content:"";position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#000a;box-shadow:inset 0 0 0 2px #fff}
+.sel #grid .open[aria-pressed=true]{outline:3px solid var(--ac);outline-offset:-3px}.sel #grid .open[aria-pressed=true] img{opacity:.55}
+.sel #grid .open[aria-pressed=true]::after{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317131f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:none}
+.selbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 14px);width:min(520px,calc(100vw - 20px));background:var(--s2);border-radius:26px;padding:12px;box-shadow:inset 0 0 0 1px #ffffff1c,0 12px 34px #000;z-index:11}.sel .selbar{display:block}
+.selt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 10px 10px}.selt .chip{background:none;color:var(--ac)}
+.sela{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sela .btn{padding:8px 4px;font-size:15px}.btn:disabled{opacity:.4}
+.btn.danger{background:#ff8a9b;color:#2a060c}.btn.wide{width:100%}
+.dq{font-weight:700;font-size:17px;overflow-wrap:anywhere;margin:4px 6px 0}.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.nx{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:18px}.nx img{width:92px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--s3)}.nx h3{margin:2px 0 4px;overflow-wrap:anywhere}
+.sel .toast{bottom:calc(var(--sb) + 146px)}
 </style>
 </head>
 <body>
@@ -166,12 +179,13 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
       <button class="ic main" type="button" data-sheet="add" aria-label="Importar HQs"><svg><use href="#i-plus"/></svg></button></header>
     <div class="chips" id="chips"></div>
     <div class="chips cols" id="colrow" aria-label="Coleções"></div>
-    <p class="count" id="count" aria-live="polite"></p>
+    <div class="cnt"><p class="count" id="count" aria-live="polite"></p><button class="chip" type="button" id="selOn" data-act="selOn">Selecionar</button></div>
     <div id="grid"></div>
   </section>
   <section class="tab" id="t-definicoes" aria-labelledby="h-def">
     <header class="top"><h1 id="h-def">Definições</h1></header>
     <div id="prefs" class="prefs"></div>
+    <div class="prefs"><h4>Cópia de segurança</h4><div class="box"><button class="row" type="button" data-act="bkSave"><span>Salvar cópia<small>Página onde parou, coleções, edições e definições. As HQs não vão junto.</small></span></button><label class="row plain" for="bkf"><span>Restaurar uma cópia</span></label><div class="row"><span>Última cópia</span><b id="bkAt"></b></div></div></div>
     <div class="prefs"><h4>Armazenamento</h4><div class="box"><div class="row"><span>Espaço usado neste aparelho</span><b id="used">…</b></div><div class="row"><span>HQs guardadas</span><b id="usedN"></b></div></div>
     <p class="hint" id="foot">Tudo fica neste aparelho e funciona sem internet.</p></div>
   </section>
@@ -188,8 +202,11 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
   <a href="#definicoes"><svg><use href="#i-gear"/></svg>Definições</a>
   <a href="#buscar"><svg><use href="#i-search"/></svg>Buscar</a>
 </nav>
+<div class="selbar" id="selBar" role="toolbar" aria-label="HQs selecionadas"><div class="selt"><b id="selN" aria-live="polite"></b><button class="chip" type="button" data-act="selOff">Cancelar</button></div>
+  <div class="sela"><button class="btn alt" type="button" data-act="selAll" id="selAllB">Todas</button><button class="btn alt" type="button" data-act="selCol" data-need>Coleção</button><button class="btn alt" type="button" data-act="selRead" data-need>Lidas</button><button class="btn danger" type="button" data-act="selDel" data-need>Apagar</button></div></div>
 <input id="dir" type="file" webkitdirectory directory multiple hidden>
 <input id="file" type="file" multiple accept=".cbz,.zip,.pdf,.cbr,.rar,.epub,application/pdf,application/zip,application/epub+zip" hidden>
+<input id="bkf" type="file" accept=".json,application/json" hidden>
 
 <div id="rd" role="dialog" aria-modal="true" aria-label="Leitor">
   <div id="stage"></div>
@@ -3292,7 +3309,7 @@ const fileKeys=async()=>((await tx("files","readonly",o=>o.getAllKeys()))||[]).f
 /* ---------- estado ---------- */
 let LIB={},COLS={},DAYS={},HAVE=new Set();
 const DEFSET={chip:"all",pub:"",st:"",col:"",gen:"",grp:"",sort:"order",view:"",
-  mode:"auto",paged:"auto",fit:"stretch",fitV:4,keep:true,z:1,bg:"auto",gapT:10,tL:"back",tC:"menu",tR:"fwd",wheel:"pan",fs:19,
+  mode:"auto",paged:"auto",fit:"stretch",fitV:4,keep:true,z:1,bg:"auto",gapT:10,bkAt:0,tL:"back",tC:"menu",tR:"fwd",wheel:"pan",fs:19,
   anim:true,wake:true,pull:true,showTime:true,
   fx:true,crop:true,sharp:false,sh:50,noise:false,moire:false,br:100,co:100,sa:100,presets:[]};
 let S={...DEFSET};
@@ -3771,7 +3788,7 @@ async function source(m){
   if(m.format==="demo")return SRC[m.id]=BookLoader.demo();
   let blob=FOLDER.get(m.id)||(await fileGet(m.id))?.blob;
   if(!blob&&m.assetId){try{const r=await fetch("/_blob/"+m.assetId);if(r.ok){blob=await r.blob();await fileSet(m.id,{blob});HAVE.add(m.id)}}catch(e){}}
-  if(!blob)throw new Error("O arquivo desta HQ não está conectado. Toque em “Abrir pasta de HQs” (ou importe o arquivo) para ler aqui.");
+  if(!blob)throw new Error("O arquivo desta HQ não está neste aparelho. Importe-o de novo para continuar de onde parou.");
   return SRC[m.id]=await BookLoader.open(blob);
 }
 function closeBook(id){const b=SRC[id];delete SRC[id];b?.close()}
@@ -3822,11 +3839,15 @@ async function importFiles(list,link=false){
     if(q?.quota&&falta>q.quota-q.usage){toast(`Não cabe tudo: são ${fmtMB(falta)} e há ${fmtMB(q.quota-q.usage)||"0 MB"} livres para o app. Importe em partes.`);return}
   }
   let lock=null;if(list.length>1)navigator.wakeLock?.request("screen").then(l=>lock=l,()=>{}); /* a tela apagando interromperia a cópia */
+  await DELQ; /* reimportar logo depois de apagar: espera a limpeza terminar */
   let novas=0,rel=0,fal=0,k=0,cheio=0;navigator.storage?.persist?.().catch(()=>{});
   for(const f of list){
     k++;const ext=f.name.split(".").pop().toLowerCase(),fmt={pdf:"pdf",cbr:"cbr",rar:"cbr",epub:"epub"}[ext]||"cbz";
     const id="h"+hash(f.name+"|"+f.size);
-    if(LIB[id]&&(link||!HAVE.has(id))){if(link)FOLDER.set(id,f);else if(!await fileSet(id,{blob:f})){FOLDER.set(id,f);cheio++}HAVE.add(id);rel++;continue}
+    if(LIB[id]&&(link||!HAVE.has(id))){if(link)FOLDER.set(id,f);else if(!await fileSet(id,{blob:f})){FOLDER.set(id,f);cheio++}HAVE.add(id);rel++;
+      /* veio de uma cópia de segurança: a capa é refeita a partir do arquivo */
+      if(!LIB[id].coverThumb)try{const s=await source(LIB[id]);LIB[id].coverThumb=await thumb(s,Math.min(LIB[id].cover,s.n-1));closeBook(id);touch(id);await saveLocal()}catch(e){}
+      continue}
     if(LIB[id]){rel++;continue}
     toast(list.length>1?`${link?"Lendo":"Guardando"} ${k} de ${list.length}: ${f.name}`:`Importando ${f.name}…`);
     try{
@@ -3838,7 +3859,7 @@ async function importFiles(list,link=false){
       const m=NEWMETA({id,format:s.kind,fileName:f.name,size:f.size,pages:s.n,...g});
       const dirs=(f.webkitRelativePath||"").split("/").slice(1,-1);
       if(dirs.length>=2)m.series=dirs[dirs.length-1];
-      if(dirs.length)m.collections=[ensureCol(dirs[0])];
+      if(dirs.length)m.collections=[ensureCol(dirs[0])];else if(COLS[S.col]&&showTab.t==="biblioteca")m.collections=[S.col]; /* importada com uma coleção aberta: entra nela */
       for(const key of ["title","series","number","summary","year","writer","publisher","genre"])if(info[key])m[key]=info[key];
       if(info.manga)m.manga=true;
       if(info.cover!=null&&info.cover<s.n)m.cover=info.cover;
@@ -3863,7 +3884,7 @@ for(const ev of ["dragover","dragenter"])document.addEventListener(ev,e=>{if(e.d
 document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("dropping")});
 document.addEventListener("drop",e=>{document.body.classList.remove("dropping");if(e.dataTransfer?.files?.length){e.preventDefault();importFiles([...e.dataTransfer.files])}});
 /* no iPhone e iPad, o filtro por extensão deixa CBZ e CBR sem poder escolher; ali o filtro sai e o app confere o tipo */
-if(IOS)$("file").removeAttribute("accept");
+if(IOS){$("file").removeAttribute("accept");$("bkf").removeAttribute("accept")}
 
 /* ---------- biblioteca: Ler Agora, Biblioteca e Buscar ---------- */
 const prog=m=>m.pages?Math.min(1,(m.read?m.pages:m.lastRead?m.page+1:0)/m.pages):0;
@@ -3908,7 +3929,27 @@ function folder([k,c]){
 const colHead=k=>`<button class="ic s" type="button" data-col="${esc(k)}" aria-label="Voltar para todas as HQs"><svg><use href="#i-back"/></svg></button><h2>${esc(COLS[k].name)}</h2><button class="btn" type="button" data-act="pick" data-arg="${esc(k)}">Escolher HQs</button><button class="ic s" type="button" data-act="colx" data-arg="${esc(k)}" aria-label="Renomear ou apagar a coleção"><svg><use href="#i-more"/></svg></button>`;
 const newFold='<button class="fold" type="button" data-sheet="cols"><span class="mos new"><svg><use href="#i-plus"/></svg></span><b>Nova coleção</b></button>';
 const gridOf=L=>`<div class="grid">${L.map(card).join("")}</div>`;
+/* seleção de várias HQs: tocar na capa marca; a barra de baixo age em todas */
+let SEL=null;
+const selIds=()=>[...SEL||[]];
+function selSet(on){SEL=on?new Set():null;updSel()}
+function updSel(){
+  if(SEL){const ok=new Set(filtered().map(m=>m.id));for(const id of SEL)if(!ok.has(id))SEL.delete(id)} /* o que o filtro esconde sai da seleção: nada é apagado sem estar à vista */
+  document.body.classList.toggle("sel",!!SEL);$("selOn").hidden=!filtered().length;
+  for(const b of $("grid").querySelectorAll("[data-read]"))SEL?b.setAttribute("aria-pressed",SEL.has(b.dataset.read)):b.removeAttribute("aria-pressed");
+  if(!SEL)return;
+  const L=selIds().map(i=>LIB[i]),mb=fmtMB(L.reduce((a,m)=>a+(m.size||0),0));
+  $("selN").textContent=L.length?plural(L.length,"selecionada","selecionadas")+(mb?" · "+mb:""):"Toque nas HQs";
+  $("selAllB").textContent=L.length&&L.length===filtered().length?"Nenhuma":"Todas";
+  for(const b of $("selBar").querySelectorAll("[data-need]"))b.disabled=!L.length;
+}
+/* a próxima depois desta: na fila, na série ou na coleção (a que está aberta, se for o caso) */
+function nextOf(m){
+  const after=L=>{const i=L.findIndex(x=>x.id===m.id);return i<0?null:L.slice(i+1).find(isHere)||null},c=m.collections.includes(S.col)?S.col:m.collections.find(k=>COLS[k]);
+  return (m.queue!=null&&after(queueOf()))||(m.series&&after(Object.values(LIB).filter(x=>x.series===m.series).sort(byOrder)))||(c&&after(inColl(c)))||null;
+}
 function renderLib(){
+  queueMicrotask(updSel);
   const all=Object.values(LIB);
   if(S.col&&!COLS[S.col])S.col="";if(S.pub&&!uniqOf("publisher").includes(S.pub))S.pub="";if(S.gen&&!uniqOf("genre").includes(S.gen))S.gen="";
   $("chips").innerHTML=CHIPS.map(([k,t])=>`<button class="chip" type="button" data-chip="${k}" aria-pressed="${S.chip===k}">${t}</button>`).join("");
@@ -3946,7 +3987,7 @@ function renderSearch(){
   $("found").innerHTML=!q?"":L.length?`<p class="count">${plural(L.length,"resultado","resultados")}</p>`+gridOf(L):`<div class="empty"><b>Nenhum resultado</b><p>Tente outro título, autor ou editora.</p></div>`;
 }
 async function renderStore(){
-  const n=Object.values(LIB).filter(m=>HAVE.has(m.id)&&!FOLDER.has(m.id));$("usedN").textContent=n.length;
+  const n=Object.values(LIB).filter(m=>HAVE.has(m.id)&&!FOLDER.has(m.id));$("usedN").textContent=n.length;$("bkAt").textContent=S.bkAt?new Date(S.bkAt).toLocaleDateString("pt-BR"):"Nunca";
   const e=await navigator.storage?.estimate?.().catch(()=>null);$("used").textContent=e?.usage!=null?fmtMB(e.usage)||"0 MB":fmtMB(n.reduce((a,m)=>a+(m.size||0),0))||"0 MB";
 }
 /* só a seção na tela é redesenhada; as outras ficam marcadas e se atualizam ao abrir */
@@ -3960,7 +4001,7 @@ function showTab(){
   let t=location.hash.slice(1);if(!TABS.includes(t))t=Object.values(LIB).some(m=>m.lastRead&&!m.read)?"ler":"biblioteca";
   for(const k of TABS)$("t-"+k).classList.toggle("on",k===t);
   document.querySelectorAll(".dock a").forEach(a=>a.getAttribute("href")==="#"+t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  if(showTab.t&&showTab.t!==t)scrollTo(0,0);showTab.t=t;if(t==="definicoes")dirty.add(t);drawTab();
+  if(showTab.t&&showTab.t!==t){scrollTo(0,0);if(SEL)selSet(false)}showTab.t=t;if(t==="definicoes")dirty.add(t);drawTab();
 }
 addEventListener("hashchange",showTab);
 
@@ -3972,10 +4013,21 @@ function addCol(n){const id="c_"+hash(n+Date.now());COLS[id]={name:n,updatedAt:D
 let colT=0;
 function setCol(id,c,on){const m=LIB[id];if(!m||!COLS[c]||m.collections.includes(c)===on)return;m.collections=on?m.collections.concat(c):m.collections.filter(x=>x!==c);touch(id);clearTimeout(colT);colT=setTimeout(renderAll,120)}
 function delCol(id){delete COLS[id];for(const m of Object.values(LIB))if(m.collections.includes(id)){m.collections=m.collections.filter(c=>c!==id);touch(m.id)}if(S.col===id)S.col="";saveSet();saveSoon();push(id,100);renderAll()}
+/* segurar a capa abre as opções, em qualquer visualização */
+let held=false,holdT=0,hx=0,hy=0;
+document.addEventListener("pointerdown",e=>{
+  held=false;clearTimeout(holdT);const b=e.target.closest?.(".card [data-read]");if(!b||SEL||e.button)return;
+  hx=e.clientX;hy=e.clientY;holdT=setTimeout(()=>{held=true;Sheet.open("more",b.dataset.read)},480);
+});
+document.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-hx,e.clientY-hy)>10)clearTimeout(holdT)},{passive:true});
+for(const t of ["pointerup","pointercancel","scroll"])document.addEventListener(t,()=>clearTimeout(holdT),{passive:true,capture:true});
+document.addEventListener("contextmenu",e=>{if(e.target.closest?.(".card [data-read]"))e.preventDefault()});
 let qT=0;$("q").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(renderSearch,90)});
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-chip],[data-read],[data-more],[data-col],[data-sheet],[data-say],[data-act],[data-close]");if(!t||t.closest("#sh"))return;
   const d=t.dataset;
+  if(held){held=false;return} /* o dedo que abriu as opções não pode também abrir a HQ */
+  if(SEL&&d.read&&t.closest("#grid")){SEL.has(d.read)?SEL.delete(d.read):SEL.add(d.read);updSel();return}
   if(d.chip){S.chip=d.chip;saveSet();renderLib()}
   else if(d.read)openReader(d.read);
   else if(d.more)Sheet.open("more",d.more);
@@ -4003,11 +4055,11 @@ function openEdit(id){
     <label class="ck"><input type="checkbox" name="read"${m.read?" checked":""}> Lida</label>
     <fieldset class="w" ><legend><b>Coleções</b></legend>${Object.entries(COLS).length?Object.entries(COLS).map(([k,c])=>`<label class="ck"><input type="checkbox" name="col" value="${esc(k)}"${m.collections.includes(k)?" checked":""}> ${esc(c.name)}</label>`).join(""):'<span class="meta">Crie coleções na Biblioteca.</span>'}</fieldset>
     <div class="w"><b>Capa: escolha qualquer página</b><div class="thumbs" id="thumbs"></div></div>
-    <div class="edact"><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Salvar</button>${m.format==="pdf"&&ASSETS&&!m.assetId&&HAVE.has(id)?'<button class="btn alt" type="button" id="edUp">Guardar PDF na nuvem</button>':""}${m.assetId?'<span class="meta">PDF guardado na nuvem</span>':""}</span><button class="btn alt" type="button" id="edDel">Remover da biblioteca</button></div>
+    <div class="edact"><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Salvar</button>${m.format==="pdf"&&ASSETS&&!m.assetId&&HAVE.has(id)?'<button class="btn alt" type="button" id="edUp">Guardar PDF na nuvem</button>':""}${m.assetId?'<span class="meta">PDF guardado na nuvem</span>':""}</span><button class="btn alt" type="button" id="edDel">Apagar HQ</button></div>
    </form>
    <datalist id="dlPub">${pubs.map(p=>`<option value="${esc(p)}">`).join("")}</datalist><datalist id="dlGen">${gens.map(p=>`<option value="${esc(p)}">`).join("")}</datalist>`;
   $("ed").showModal();
-  $("edDel").onclick=ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Clique de novo para remover";return}removeComic(id);$("ed").close()};
+  $("edDel").onclick=()=>{$("ed").close();Sheet.open("del",[id])};
   if($("edUp"))$("edUp").onclick=async ev=>{ev.target.disabled=true;ev.target.textContent="Enviando…";try{const f=await wholeBlob(FOLDER.get(id)||(await fileGet(id)).blob);if(f.size>32*1024*1024)throw new Error("PDF maior que 32 MB");const r=await ASSETS.upload(new Blob([f],{type:"application/pdf"}));m.assetId=r.id;touch(id);ev.target.textContent="Guardado na nuvem"}catch(er){ev.target.textContent=er.message||"Não foi possível enviar"}};
   buildThumbs(m);
 }
@@ -4028,15 +4080,67 @@ async function saveEdit(f){
   if(EDIT.cover!==m.cover){m.cover=EDIT.cover;try{m.coverThumb=await thumb(await source(m),m.cover);uploadCover(m.id)}catch(e){}}
   touch(m.id);$("ed").close();renderAll();toast("Alterações salvas.");
 }
-async function removeComic(id){
-  const m=LIB[id];delete LIB[id];closeBook(id);FOLDER.delete(id);await fileDel(id);HAVE.delete(id);const cu=covUrls.get(id);if(cu){covUrls.delete(id);setTimeout(()=>URL.revokeObjectURL(cu.url),5000)}tx("kv","readwrite",o=>o.delete("pos:"+id));
-  if(id==="demo")try{localStorage.setItem("gibi-nodemo","1")}catch(e){}
-  if(ASSETS&&m){if(m.coverAsset)ASSETS.delete(m.coverAsset).catch(()=>{});if(m.assetId)ASSETS.delete(m.assetId).catch(()=>{})}
-  saveSoon();push(id,100);renderAll();toast("HQ removida da biblioteca.");
+/* apagar: some da tela e da estante na hora; os arquivos, que podem ser grandes, são limpos em seguida.
+   A lista "trash" fica gravada: se o app fechar no meio, a limpeza termina na próxima abertura */
+let DELQ=Promise.resolve(),TRASH=[];
+const emptyTrash=()=>DELQ=DELQ.then(async()=>{while(TRASH.length){const id=TRASH[0];if(!LIB[id])await fileDel(id);TRASH.shift();await kvSet("trash",TRASH)}}).catch(()=>{});
+async function removeComics(ids){
+  ids=ids.filter(id=>LIB[id]);if(!ids.length)return;
+  for(const id of ids){
+    const m=LIB[id];delete LIB[id];closeBook(id);FOLDER.delete(id);HAVE.delete(id);TRASH.push(id);
+    const cu=covUrls.get(id);if(cu){covUrls.delete(id);setTimeout(()=>URL.revokeObjectURL(cu.url),5000)}
+    if(id==="demo")try{localStorage.setItem("gibi-nodemo","1")}catch(e){}
+    if(ASSETS){if(m.coverAsset)ASSETS.delete(m.coverAsset).catch(()=>{});if(m.assetId)ASSETS.delete(m.assetId).catch(()=>{})}
+    push(id,100);
+  }
+  renderAll();toast(ids.length>1?`${ids.length} HQs apagadas.`:"HQ apagada.");
+  await tx("kv","readwrite",o=>{for(const id of ids)o.delete("pos:"+id);return o.put(TRASH,"trash")});await saveLocal();
+  await emptyTrash();if(showTab.t==="definicoes")renderStore();
 }
 
 $("ed").addEventListener("close",()=>{const m=LIB[EDIT?.id];if(m&&!R.open&&m.format!=="demo")setTimeout(()=>{if(!R.open&&!$("ed").open)closeBook(m.id)},300)});
 
+
+/* ---------- cópia de segurança: um arquivo pequeno com tudo, menos as HQs ---------- */
+async function bkSave(){
+  const lib={};for(const id in LIB){if(id==="demo")continue;const {coverThumb,coverAsset,assetId,...m}=LIB[id];lib[id]=m}
+  const f=new File([JSON.stringify({app:"gibiteca",v:1,at:Date.now(),lib,cols:COLS,days:DAYS,set:S})],`Gibiteca-copia-${today()}.json`,{type:"application/json"});
+  const save=()=>{const a=document.createElement("a"),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast("Cópia salva nos downloads: "+f.name)};
+  /* no iPad e no iPhone, a folha de compartilhar tem “Salvar em Arquivos” */
+  if(IOS&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});toast("Cópia pronta.")}catch(e){if(e.name==="AbortError")return;save()}}else save();
+  S.bkAt=Date.now();saveSet();if(showTab.t==="definicoes")renderStore();
+}
+async function bkLoad(file){
+  let d;try{if(file.size>8e7)throw 0;d=JSON.parse(await file.text());if(d?.app!=="gibiteca"||!d.lib||typeof d.lib!=="object")throw 0}catch(e){toast("Este arquivo não é uma cópia da Gibiteca.");return}
+  const base=NEWMETA({}),num=v=>Number.isFinite(v)&&v>0?v:0,map={};
+  for(const [k,c] of Object.entries(d.cols||{})){
+    if(!/^c_\w+$/.test(k)||typeof c?.name!=="string"||!c.name.trim())continue;
+    const same=Object.entries(COLS).find(([,x])=>fold(x.name)===fold(c.name));map[k]=same?same[0]:k;
+    if(!same&&!COLS[k]){COLS[k]={name:c.name.slice(0,60),updatedAt:Date.now()};push(k,300)}
+  }
+  let n=0,wait=0;
+  for(const [id,b] of Object.entries(d.lib)){
+    if(!/^h[0-9a-z]+$/.test(id)||!b||typeof b!=="object")continue;
+    const m=NEWMETA({id});for(const k in base)if(typeof b[k]===typeof base[k]&&!["queue","collections","coverThumb","coverAsset","assetId"].includes(k))m[k]=b[k];
+    if(typeof b.queue==="number")m.queue=b.queue;if(Number.isFinite(b.loc?.c)&&Number.isFinite(b.loc?.f))m.loc={c:b.loc.c,f:b.loc.f,...(b.loc.p?{p:1}:{})};m.posAt=num(b.posAt);m.pages=num(m.pages);m.page=Math.min(num(m.page),Math.max(0,m.pages-1));if(!/^[01]*$/.test(m.seen))m.seen="0".repeat(m.pages);
+    m.collections=[...new Set((Array.isArray(b.collections)?b.collections:[]).map(x=>map[x]).filter(Boolean))];
+    const l=LIB[id];n++;
+    if(!l)LIB[id]=m;
+    else{
+      const back=(m.posAt||m.lastRead)>(l.posAt||l.lastRead||0);
+      if(m.updatedAt>l.updatedAt||l.addedAt>m.updatedAt)for(const k of ["title","series","number","publisher","genre","status","year","writer","summary","manga","queue"])l[k]=m[k];
+      if(back)for(const k of ["page","loc","posAt","lastRead","read"])l[k]=m[k];
+      if(m.seen.length===(l.seen||"").length)l.seen=[...l.seen].map((c,i)=>c==="1"||m.seen[i]==="1"?"1":"0").join("");
+      l.seconds=Math.max(l.seconds||0,m.seconds);l.collections=[...new Set(l.collections.concat(m.collections))];
+    }
+    if(!HAVE.has(id))wait++;touch(id);
+  }
+  for(const [k,v] of Object.entries(d.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)){const a=DAYS[k]||{s:0,p:0};DAYS[k]={s:Math.max(a.s,num(v?.s)),p:Math.max(a.p,num(v?.p))}}
+  for(const k in DEFSET)if(d.set&&typeof d.set[k]===typeof DEFSET[k]&&Array.isArray(d.set[k])===Array.isArray(DEFSET[k])&&!["chip","pub","st","col","gen","fitV","z","bkAt"].includes(k))S[k]=d.set[k];
+  saveSet();await saveLocal();applyLook();Pref.sync();renderAll();
+  toast(`Cópia restaurada: ${plural(n,"HQ","HQs")}.`+(wait?` ${wait===1?"Falta o arquivo de 1: importe-o":`Faltam os arquivos de ${wait}: importe-os`} de novo.`:""));
+}
+$("bkf").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)bkLoad(f)});
 
 /* ---------- leitor ---------- */
 /* Estrutura: #stage > .sheet (desliza ao virar a página) > .zoom (zoom e arraste) > .cp (página, com o recorte)
@@ -4134,9 +4238,9 @@ async function openReader(id){
   if(!R.anon){m.lastRead=Date.now();touch(m.id)}
   clearInterval(R.tick);R.lastAct=Date.now();showTime();R.tick=setInterval(tick,1000);wake();Film.reset();Film.show(true);
 }
-function closeReader(){
+function closeReader(chain){ /* chain: já vai abrir a próxima, então mantém a tela cheia */
   if(!R.open)return;R.open=false;R.tk++;clearInterval(R.tick);clearTimeout(quietT);stopMotion();endSlide();
-  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  $("rd").classList.remove("on","busy");$("rd").style.transform="";document.body.classList.remove("reading","peek");Film.reset(true);if($("sh").open)$("sh").close();if(document.fullscreenElement&&chain!=="next")document.exitFullscreen().catch(()=>{});
   Win.clear();$("stage").replaceChildren();R.cur=null;R.near={};R.sheets.clear();
   if(R.m){if(!R.anon){touch(R.m.id);push("stats",500)}if(R.m.format!=="demo")closeBook(R.m.id)}
   R.s=null;wake();if(!R.anon)saveLocal();renderAll();
@@ -4237,12 +4341,14 @@ function home(sh){sh.z=clampZ(sh,{s:R.panel?1:startZ(),x:R.m.manga?-1e9:1e9,y:1e
 /* ---- navegação ---- */
 let chain=Promise.resolve();
 const go=(dir,hold)=>{R.lastAct=Date.now();chain=chain.then(()=>{R.hold=!!hold;return step(dir)}).catch(e=>{if(!isAbort(e))console.warn(e)});return chain};
+/* passou da última página: oferece a próxima HQ */
+function endBook(){const n=nextOf(R.m);if(n)Sheet.open("end",n.id);else toast("Última página.")}
 async function step(dir){
   if(!R.open)return;
-  if(isScroll()){const i=clamp((R.gi??R.idx)+dir,0,R.s.n-1);R.gi=i;glideTo(R.cur.z.x,inset()-R.cur.tops[i]*R.cur.z.s);return}
+  if(isScroll()){if(dir>0&&(R.gi??R.idx)>=R.s.n-1){endBook();return}const i=clamp((R.gi??R.idx)+dir,0,R.s.n-1);R.gi=i;glideTo(R.cur.z.x,inset()-R.cur.tops[i]*R.cur.z.s);return}
   if(R.panel&&R.cur?.view[0]===R.idx){const np=R.pi+dir;if(np>=0&&np<R.panels.length){R.pi=np;placePanel(true);updPos();return}}
   let view;
-  if(dir>0){const ni=R.view[R.view.length-1]+1;if(ni>=R.s.n){snapBack();toast("Última página.");return}view=await computeView(ni)}
+  if(dir>0){const ni=R.view[R.view.length-1]+1;if(ni>=R.s.n){snapBack();endBook();return}view=await computeView(ni)}
   else{if(R.view[0]<=0){snapBack();return}view=await prevView(R.view[0])}
   if(!R.open)return;
   if(!R.hold)hud(false);
@@ -4480,7 +4586,7 @@ function up(e){
   const g=G,[vx,vy]=G.log?speed():[0,0];G=null;
   if(g.mode==="pan"){
     const c=R.cur,b=bounds(c,c.z.s),out=c.z.x<b.x0-.5||c.z.x>b.x1+.5||c.z.y<b.y0-.5||c.z.y>b.y1+.5;
-    if(!out&&Math.hypot(vx,vy)>.08){M.fling={vx,vy};mark()}else settle();return;
+    if(!out&&Math.hypot(vx,vy)>.08){M.fling={vx,vy};mark()}else{const end=c.strip&&c.z.y<b.y0-36&&e.type!=="pointercancel";settle();if(end)endBook()}return;
   }
   if(g.mode==="turn"){
     const dx=g.dx||0;if(e.type!=="pointercancel"&&Math.abs(dx)>14&&(Math.abs(dx)>VW*.2||(Math.abs(vx)>.35&&vx*dx>0)))go((dx<0?1:-1)*sign());else snapBack();return;
@@ -4674,9 +4780,15 @@ const Views={
     Pick.id=id;Pick.L=Object.values(LIB).sort(byOrder).map(m=>[rank(m),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1].id);
     return [esc(c.name),`<input id="pkQ" type="search" placeholder="Filtrar pelo nome" aria-label="Filtrar HQs pelo nome" autocomplete="off"><p class="hint">Ligue as HQs que entram nesta coleção. Fica salvo na hora.</p><div id="pkL">${Pick.rows("")}</div>`]},
   incol:id=>{const m=LIB[id];if(!m)return ["",""];return ["Coleções",hint(`Em quais coleções fica “${esc(m.title)}”?`)+(colsSorted().length?box(...colsSorted().map(([k,c])=>Pick.row(esc(c.name),"",id,k))):"")+newColForm(id)]},
-  more:id=>{const m=LIB[id];if(!m)return ["",""];return [esc(m.title),box(act("read",m.lastRead?"Continuar lendo":"Ler",id),act("incol","Colocar em uma coleção",id),act("edit","Editar informações e capa",id),act("queue",m.queue==null?"Adicionar à fila de leitura":"Tirar da fila",id),m.queue!=null?act("qUp","Subir na fila",id)+act("qDown","Descer na fila",id):"",act("readL",m.read?"Marcar como não lida":"Marcar como lida",id),act("del","Remover da biblioteca",id,"bad"))
+  more:id=>{const m=LIB[id];if(!m)return ["",""];return [esc(m.title),box(act("read",m.lastRead?"Continuar lendo":"Ler",id),act("incol","Colocar em uma coleção",id),act("edit","Editar informações e capa",id),act("queue",m.queue==null?"Adicionar à fila de leitura":"Tirar da fila",id),m.queue!=null?act("qUp","Subir na fila",id)+act("qDown","Descer na fila",id):"",act("readL",m.read?"Marcar como não lida":"Marcar como lida",id),act("del","Apagar HQ",id,"bad"))
     +hint(esc([fmtMB(m.size),plural(m.pages,"página","páginas"),m.format.toUpperCase(),fmtT(m.seconds||0)+" de leitura"].filter(Boolean).join(" · ")))]}
+,
+  del:ids=>{Del=ids.filter(i=>LIB[i]);const L=Del.map(i=>LIB[i]),mb=fmtMB(L.reduce((a,m)=>a+(HAVE.has(m.id)&&m.size||0),0)),nm=L.slice(0,3).map(m=>`“${esc(m.title||m.fileName)}”`).join(", ")+(L.length>3?` e mais ${L.length-3}`:"");
+    return [L.length>1?`Apagar ${L.length} HQs?`:"Apagar esta HQ?",`<p class="dq">${nm}</p>`+hint((mb?`Libera ${mb}. `:"")+"A página onde parou também é apagada. Os arquivos originais na sua pasta continuam lá.")+`<div class="two2"><button class="btn alt" type="button" data-act="delNo">Cancelar</button><button class="btn danger" type="button" data-act="delGo">Apagar</button></div>`]},
+  selcol:()=>["Pôr em uma coleção",(colsSorted().length?box(...colsSorted().map(([k,c])=>act("selTo",`${esc(c.name)}<small>${nHQ(inColl(k).length)}</small>`,k))):"")+(COLS[S.col]?box(act("selOut",`Tirar de “${esc(COLS[S.col].name)}”`,S.col,"bad")).replace('class="box"','class="box gap"'):"")+newColForm("*")],
+  end:id=>{const m=LIB[id];if(!m)return ["",""];return ["Fim",`<div class="nx"><img src="${esc(coverSrc(m))}" alt=""><div><p class="meta">A seguir</p><h3>${esc(m.title||m.fileName)}</h3><p class="meta">${m.lastRead&&!m.read?`Você parou na página ${m.page+1}`:plural(m.pages,"página","páginas")}</p></div></div><button class="btn wide" type="button" data-act="next" data-arg="${esc(id)}">Ler a próxima</button>`+box(act("toLib","Voltar à biblioteca")).replace('class="box"','class="box gap"')]}
 };
+let Del=[];
 const newColForm=(id="")=>`<form data-form="newcol" data-id="${esc(id)}"><input placeholder="Nome da nova coleção" maxlength="60" aria-label="Nome da nova coleção" autocomplete="off" required><button class="btn" type="submit">Criar</button></form>`;
 const Pick={
   id:"",L:[],
@@ -4711,7 +4823,13 @@ const Acts={
   async cover(){const m=R.m,i=R.idx;try{m.coverThumb=await thumb(R.s,i);m.cover=i;uploadCover(m.id);touch(m.id);toast(`A página ${i+1} agora é a capa.`)}catch(e){toast("Não foi possível usar esta página como capa.")}},
   readR(){toggleRead(R.m.id);Sheet.draw()},
   read(a){Sheet.close();openReader(a)},edit(a){Sheet.close();openEdit(a)},queue(a){toggleQueue(a);Sheet.draw()},qUp(a){moveQueue(a,-1)},qDown(a){moveQueue(a,1)},readL(a){toggleRead(a);Sheet.draw()},
-  del(a,b){sure(b,()=>{Sheet.close();removeComic(a)})},delCol(a,b){sure(b,()=>{delCol(a);Sheet.back();toast("Coleção apagada. As HQs continuam na biblioteca.")})},
+  del(a){Sheet.go("del",[a])},delNo(){Sheet.back()},delGo(){const L=Del;Del=[];Sheet.close();if(SEL)selSet(false);removeComics(L)},
+  selOn(){selSet(true)},selOff(){selSet(false)},selAll(){const L=filtered();SEL=new Set(SEL.size===L.length?[]:L.map(m=>m.id));updSel()},
+  selRead(){const L=selIds().map(i=>LIB[i]),on=L.some(m=>!m.read);for(const m of L){m.read=on;if(!on&&m.page>=m.pages-1)m.page=0;touch(m.id)}selSet(false);renderAll();toast(on?"Marcadas como lidas.":"Marcadas como não lidas.")},
+  selCol(){Sheet.open("selcol")},selDel(){Sheet.open("del",selIds())},
+  selTo(k){for(const i of selIds())setCol(i,k,true);const n=SEL.size;Sheet.close();selSet(false);toast(`${nHQ(n)} em “${COLS[k].name}”.`)},
+  selOut(k){for(const i of selIds())setCol(i,k,false);Sheet.close();selSet(false);toast("Tiradas da coleção.")},
+  next(a){Sheet.close();closeReader("next");openReader(a)},toLib(){Sheet.close();closeReader()},bkSave(){bkSave()},delCol(a,b){sure(b,()=>{delCol(a);Sheet.back();toast("Coleção apagada. As HQs continuam na biblioteca.")})},
   /* abrem por cima da folha atual ou direto da biblioteca */
   pick(a){$("sh").open?Sheet.go("pick",a):Sheet.open("pick",a)},colx(a){$("sh").open?Sheet.go("colx",a):Sheet.open("colx",a)},incol(a){Sheet.go("incol",a)},
   pickAll(a){for(const i of Pick.shown($("pkQ").value))setCol(i,Pick.id,!!a);Pick.draw()},
@@ -4719,6 +4837,7 @@ const Acts={
 };
 $("shX").onclick=()=>Sheet.close();$("shBack").onclick=()=>Sheet.back();
 $("sh").addEventListener("click",e=>{
+  if(held){held=false;return} /* soltar o dedo depois de segurar a capa */
   if(e.target===$("sh")){Sheet.close();return}
   const t=e.target.closest("[data-go],[data-act],label[for]");if(!t)return;R.lastAct=Date.now();
   if(t.dataset.go)Sheet.go(t.dataset.go);else if(t.dataset.act)Acts[t.dataset.act](t.dataset.arg,t);else if(t.htmlFor==="file"||t.htmlFor==="dir")setTimeout(()=>Sheet.close());
@@ -4728,7 +4847,7 @@ $("sh").addEventListener("submit",e=>{
   if(f.dataset.form==="preset"){const p={name:v,manga:!!R.m?.manga};for(const k of PKEYS)p[k]=S[k];S.presets=S.presets.filter(x=>x.name!==v).concat(p);saveSet();toast("Predefinição salva.")}
   else if(f.dataset.form==="newcol"){
     const id=(Object.entries(COLS).find(([,c])=>fold(c.name)===fold(v))||[])[0]||addCol(v);
-    if(f.dataset.id)setCol(f.dataset.id,id,true);else{Sheet.go("pick",id);return}
+    if(f.dataset.id==="*"){Acts.selTo(id);return}if(f.dataset.id)setCol(f.dataset.id,id,true);else{Sheet.go("pick",id);return}
   }
   else if(f.dataset.form==="col"&&COLS[f.dataset.id]){const id=f.dataset.id;COLS[id]={name:v,updatedAt:Date.now()};saveSoon();push(id,100);renderAll();toast("Coleção renomeada.")}
   Sheet.draw();
@@ -4760,6 +4879,7 @@ window.claude?.hot?.snapshot?.(()=>({q:$("q").value}));
   if(!LIB.demo&&!nodemo){const s=await source({id:"demo",format:"demo"});LIB.demo=NEWMETA({id:"demo",format:"demo",title:"Capitã Trovoada",series:"Capitã Trovoada",number:"1",publisher:"Editora Farol",genre:"Super-heróis",status:"Em andamento",year:"2026",writer:"HQ de exemplo",summary:"Uma HQ curta de exemplo para testar o leitor: tem uma arte de página dupla (página 4) e quadros que o modo quadro a quadro reconhece.",pages:s.n,seen:"0".repeat(s.n)});LIB.demo.coverThumb=await thumb(s,0);saveSoon()}
   window.claude?.hot?.ready?.(d=>{if(d?.q){$("q").value=d.q;renderSearch()}});
   applyLook();Pref.sync();renderAll();showTab();
+  TRASH=((await kvGet("trash"))||[]).filter(id=>!LIB[id]);if(TRASH.length)emptyTrash();
   if(!idb)$("foot").textContent="Este navegador não deixa guardar arquivos: as HQs importadas somem ao fechar a página.";
   if(window.claude?.use)initSync();;
 })();
