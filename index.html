@@ -116,7 +116,7 @@ body.dropping::after{content:"Solte para importar";position:fixed;inset:12px;bor
 #rd{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:40;display:none;background:#000;transform-origin:50% 0;overflow:hidden}
 #rd.on{display:block}
 /* o iPad não deixa esconder hora, data e bateria: a página começa abaixo delas, e atrás fica a cor do papel da própria página (fundo do #rd) */
-:root{--bar:0px}:root.ipad{--bar:max(calc(var(--st) + 10px),42px)}
+:root{--bar:0px}:root.ipad{--bar:calc(22px + var(--gapT,10px))} /* o texto da hora termina a 22px do topo; --gapT é o respiro escolhido em Definições */
 #stage{position:absolute;inset:var(--bar) 0 0 0;overflow:hidden;touch-action:none;overscroll-behavior:none;contain:strict;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage:active{cursor:grabbing}
 .sheet{position:absolute;inset:0;overflow:hidden;contain:strict;will-change:transform}
@@ -3282,7 +3282,7 @@ const fileKeys=async()=>((await tx("files","readonly",o=>o.getAllKeys()))||[]).f
 /* ---------- estado ---------- */
 let LIB={},COLS={},DAYS={},HAVE=new Set();
 const DEFSET={chip:"all",pub:"",st:"",col:"",gen:"",grp:"",sort:"order",view:"",
-  mode:"auto",paged:"auto",fit:"stretch",fitV:4,keep:true,z:1,bg:"auto",tL:"back",tC:"menu",tR:"fwd",wheel:"pan",fs:19,
+  mode:"auto",paged:"auto",fit:"stretch",fitV:4,keep:true,z:1,bg:"auto",gapT:10,tL:"back",tC:"menu",tR:"fwd",wheel:"pan",fs:19,
   anim:true,wake:true,pull:true,showTime:true,
   fx:true,crop:true,sharp:false,sh:50,noise:false,moire:false,br:100,co:100,sa:100,presets:[]};
 let S={...DEFSET};
@@ -4020,7 +4020,8 @@ $("ed").addEventListener("close",()=>{const m=LIB[EDIT?.id];if(m&&!R.open&&m.for
    Depois de montada, uma folha só muda por transform; o layout é calculado uma vez, por conta, sem ler o DOM. */
 const R={m:null,s:null,idx:0,view:[],cur:null,near:{},sheets:new Map(),tk:0,panel:false,panels:[],pi:0,pz:1,open:false,tick:null,lastAct:0,tx:0,py:0,anon:false,secs:0,hold:false};
 let VW=1,VH=1,OY=0; /* OY: altura da linha de hora e bateria, que fica acima da página no app instalado no iPad */
-document.documentElement.classList.toggle("ipad",navigator.standalone===true&&IOS&&!/iP(hone|od)/.test(navigator.userAgent));
+const BAR=navigator.standalone===true&&IOS&&!/iP(hone|od)/.test(navigator.userAgent);document.documentElement.classList.toggle("ipad",BAR);
+const applyBar=()=>document.documentElement.style.setProperty("--gapT",S.gapT+"px");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DPR=()=>Math.min(3,devicePixelRatio||1);
 const still=matchMedia("(prefers-reduced-motion:reduce)");
 const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:250}):setTimeout(f,40);
@@ -4100,7 +4101,7 @@ async function openReader(id){
   $("rTitle").textContent=[m.title,m.number&&m.series?"#"+m.number:""].filter(Boolean).join(" ");
   $("rAnon").hidden=!R.anon;$("rFull").hidden=!document.fullscreenEnabled;$("rd").style.transform="";
   $("rd").classList.add("on");$("rd").classList.remove("hide");document.body.classList.add("reading");
-  const box=stage.getBoundingClientRect();OY=box.top;VW=box.width||innerWidth;VH=box.height||innerHeight;
+  applyBar();const box=stage.getBoundingClientRect();OY=stage.offsetTop;VW=box.width||innerWidth;VH=box.height||innerHeight;
   if(!S.keep)S.z=1;applyLook();
   if(isText())await reflow();
   sizeSeen();
@@ -4535,7 +4536,7 @@ $("pg").oninput=e=>{R.lastAct=Date.now();const i=+e.target.value-1;$("rPos").tex
 $("pg").onchange=e=>jump(+e.target.value-1);
 $("rFull").onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast("Este navegador não permite tela cheia aqui."));
 $("rMenu").onclick=()=>Sheet.open("menu");
-let rzT;new ResizeObserver(([e])=>{const w=e.contentRect.width,h=e.contentRect.height;if(!R.open||!w||(w===VW&&h===VH))return;clearTimeout(rzT);rzT=setTimeout(()=>{if(!R.open)return;VW=w;VH=h;rebuild()},120)}).observe(stage);
+let rzT;new ResizeObserver(([e])=>{const w=e.contentRect.width,h=e.contentRect.height;if(!R.open||!w||(w===VW&&h===VH))return;clearTimeout(rzT);rzT=setTimeout(()=>{if(!R.open)return;VW=w;VH=h;OY=stage.offsetTop;rebuild()},120)}).observe(stage);
 document.addEventListener("keydown",e=>{
   if(!R.open||document.querySelector("dialog[open]")||e.target.closest("input,select,textarea")||(e.ctrlKey||e.metaKey||e.altKey))return;
   const k=e.key,fw=sign(),stop=()=>e.preventDefault();
@@ -4566,6 +4567,7 @@ const Pref={
       else if(k==="fx"){applyLook();if(R.open){applyFx();if(S.crop)rebuild()}}
       else if(k==="sharp"||k==="noise"||k==="moire"||k==="sh"){if(v&&!S.fx){S.fx=true;applyLook()}applyFx()}
       else if(k==="br"||k==="co"||k==="sa")applyLook();
+      else if(k==="gapT")applyBar();
       else if(k==="bg"){R.open&&(applyBg(),isText()&&rebuild())}
       else if(k==="fs"){R.open&&isText()&&rebuild()}
       else if(k==="showTime")showTime();
@@ -4602,15 +4604,16 @@ const fxHTML=()=>`<div data-off="fx">`+box(
     tog("noise","Reduzir Ruído","Suaviza sujeira de scan sem borrar os contornos"),
     tog("moire","Reduzir Moiré","Atenua o padrão ondulado das retículas impressas"))
   +head("Cor")+box(rng("br","Brilho",50,160,"%"),rng("co","Contraste",50,180,"%"),rng("sa","Saturação",0,200,"%"),act("fxReset","Restaurar imagem original"))+`</div>`;
+const gapHTML=()=>BAR?rng("gapT","Espaço abaixo da hora",0,40):"";
 /* Preencher tela: arte inteira encostada nas bordas; as opções aparecem logo abaixo */
-const fillHTML=()=>box(seg("fitq",[["stretch","Preencher tela"],["contain","Sem esticar"]]),tog("crop","Recortar margens","Tira o branco ou preto em volta, rente ao quadrinho, sem cortar o desenho"),`<div data-show="stretch">${tog("cover","Ampliar e arrastar","Não estica: aumenta até cobrir a tela, e as laterais ficam para fora")}</div>`);
+const fillHTML=()=>box(seg("fitq",[["stretch","Preencher tela"],["contain","Sem esticar"]]),tog("crop","Recortar margens","Tira o branco ou preto em volta, rente ao quadrinho, sem cortar o desenho"),`<div data-show="stretch">${tog("cover","Ampliar e arrastar","Não estica: aumenta até cobrir a tela, e as laterais ficam para fora")}</div>`,gapHTML());
 const flowHTML=()=>box(seg("flow",[["paged","Leitor Paginado"],["scroll","Leitor Contínuo"]]),sel("pages","Páginas por tela",[["auto","Automático"],["single","Uma"],["double","Duas"]]),sel("fit","Tela",FITS).replace('class="row"','class="row tall"'));
 const prefsHTML=()=>head("Modo de leitura")+flowHTML()
   +head("Leitor")+box(tog("anim","Animações de páginas"),tog("wake","Manter a tela ligada"),tog("pull","Arrastar para fechar","Puxe a página para baixo para voltar à biblioteca"),tog("showTime","Mostrar tempo de leitura"),tog("keep","Manter o zoom ao virar a página"),tog("fx","Filtros de Imagem","Chave geral de todos os filtros abaixo"))
   +head("Filtros de Imagem")+fxHTML()
   +head("Toques e mouse")+box(sel("tL","Toque à esquerda",ACTIONS),sel("tC","Toque no centro",ACTIONS),sel("tR","Toque à direita",ACTIONS),sel("wheel","Roda do mouse",[["pan","Rola a página"],["zoom","Dá zoom"]]))
   +hint("Na direção de mangá, esquerda e direita trocam de lado. Toque duplo no centro, pinça ou Ctrl + roda dão zoom no ponto escolhido.")
-  +head("Fundo e texto")+box(sel("bg","Cor atrás da página",[["auto","Automática"],["#000","Preta"],["#fff","Branca"],["#777","Cinza"]]),rng("fs","Letra (EPUB)",12,34));
+  +head("Fundo e texto")+box(sel("bg","Cor atrás da página",[["auto","Automática"],["#000","Preta"],["#fff","Branca"],["#777","Cinza"]]),rng("fs","Letra (EPUB)",12,34),gapHTML());
 
 /* ---------- predefinições ---------- */
 const BUILTIN=[
