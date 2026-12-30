@@ -139,6 +139,16 @@ body.reading{overflow:hidden}body.reading:not(.peek)>#app,body.reading:not(.peek
 @media(max-height:520px){#film{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tip{background:var(--s1);border-radius:18px;padding:16px 18px;margin-bottom:18px;color:var(--mut)}.tip>b{color:var(--ink);font-size:17px}.tip p b{color:var(--ink)}
+
+/* coleções: pastas com capa, cabeçalho da coleção aberta e lista de escolha */
+.fold{flex:none;width:128px;border:0;background:none;padding:0;text-align:left;display:grid;align-content:start}
+.fold b{font-size:15px;line-height:1.25;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fold small{color:var(--mut);font-size:13px}
+.mos{display:grid;width:128px;height:128px;border-radius:var(--r);overflow:hidden;background:var(--s2);gap:2px}
+.mos.four{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.mos img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.mos.new{place-items:center;background:none;box-shadow:inset 0 0 0 1.5px var(--s3)}.mos.new svg{fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;width:32px;height:32px}
+.cols{gap:14px;margin-bottom:18px}.cols.in{align-items:center;gap:10px}.cols.in h2{margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cols.in .btn{flex:none}
+#pkQ{border:0;background:var(--s3);border-radius:12px;padding:9px 13px;min-height:46px;width:100%;color:var(--ink)}#pkL{margin-top:12px}
+.pk{content-visibility:auto;contain-intrinsic-size:auto 76px;cursor:pointer}.pk img{width:40px;height:58px;border-radius:6px;object-fit:cover;flex:none;background:var(--s3)}.pk span{flex:1;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3887,15 +3897,26 @@ function card(m){
    <div class="in"><h3>${t}</h3><p class="meta">${esc(info)}</p>${m.publisher||m.status==="Encerrada"?`<p class="meta">${esc([m.publisher,m.status==="Encerrada"?"Encerrada":""].filter(Boolean).join(" · "))}</p>`:""}</div>
    <button class="more" type="button" data-more="${esc(m.id)}" aria-label="Mais opções de ${t}"><svg><use href="#i-more"/></svg></button></article>`;
 }
+/* coleções como pastas: capa com até quatro HQs, nome e quantidade. Aberta, vira um cabeçalho com voltar e escolher HQs */
+const colsSorted=()=>Object.entries(COLS).sort((a,b)=>coll.compare(a[1].name,b[1].name));
+const inColl=id=>Object.values(LIB).filter(m=>m.collections.includes(id)).sort(byOrder);
+const nHQ=n=>plural(n,"HQ","HQs");
+function folder([k,c]){
+  const L=inColl(k),im=L.slice(0,4).map(m=>`<img src="${esc(coverSrc(m))}" alt="" loading="lazy" decoding="async">`).join("");
+  return `<button class="fold" type="button" data-col="${esc(k)}" aria-label="Abrir a coleção ${esc(c.name)}, ${nHQ(L.length)}"><span class="mos${L.length>1?" four":""}">${im}</span><b>${esc(c.name)}</b><small>${nHQ(L.length)}</small></button>`;
+}
+const colHead=k=>`<button class="ic s" type="button" data-col="${esc(k)}" aria-label="Voltar para todas as HQs"><svg><use href="#i-back"/></svg></button><h2>${esc(COLS[k].name)}</h2><button class="btn" type="button" data-act="pick" data-arg="${esc(k)}">Escolher HQs</button><button class="ic s" type="button" data-act="colx" data-arg="${esc(k)}" aria-label="Renomear ou apagar a coleção"><svg><use href="#i-more"/></svg></button>`;
+const newFold='<button class="fold" type="button" data-sheet="cols"><span class="mos new"><svg><use href="#i-plus"/></svg></span><b>Nova coleção</b></button>';
 const gridOf=L=>`<div class="grid">${L.map(card).join("")}</div>`;
 function renderLib(){
-  const all=Object.values(LIB),cols=Object.entries(COLS).sort((a,b)=>coll.compare(a[1].name,b[1].name));
+  const all=Object.values(LIB);
   if(S.col&&!COLS[S.col])S.col="";if(S.pub&&!uniqOf("publisher").includes(S.pub))S.pub="";if(S.gen&&!uniqOf("genre").includes(S.gen))S.gen="";
   $("chips").innerHTML=CHIPS.map(([k,t])=>`<button class="chip" type="button" data-chip="${k}" aria-pressed="${S.chip===k}">${t}</button>`).join("");
-  $("colrow").innerHTML=cols.map(([k,c])=>`<button class="chip" type="button" data-col="${esc(k)}" aria-pressed="${S.col===k}">${esc(c.name)} (${all.filter(m=>m.collections.includes(k)).length})</button>`).join("")+`<button class="chip" type="button" data-sheet="cols">${cols.length?"Editar coleções":"Criar coleção"}</button>`;
+  $("colrow").classList.toggle("in",!!S.col);$("colrow").innerHTML=S.col?colHead(S.col):colsSorted().map(folder).join("")+newFold;
   const sec=$("t-biblioteca");sec.classList.toggle("list",S.view==="list");sec.classList.toggle("compact",S.view==="compact");
   const L=filtered(),f=[S.pub,S.gen,S.st].filter(Boolean),box=$("grid");
   $("count").textContent=(L.length===all.length?plural(all.length,"título","títulos"):`${L.length} de ${plural(all.length,"título","títulos")}`)+(f.length?" · "+f.join(", "):"");
+  if(!L.length&&S.col&&!inColl(S.col).length){box.innerHTML=`<div class="empty"><b>Coleção vazia</b><p>Escolha quais HQs entram aqui.</p><button class="btn" type="button" data-act="pick" data-arg="${esc(S.col)}">Escolher HQs</button></div>`;return}
   if(!L.length){box.innerHTML=all.length?`<div class="empty"><b>Nada com esses filtros</b><button class="btn alt" type="button" data-act="clear">Limpar filtros</button></div>`:`<div class="empty"><b>Sua estante está vazia</b><p>Importe arquivos CBZ, CBR, PDF ou EPUB para começar.</p><label class="btn" for="file">Importar arquivos</label></div>`;return}
   if(!S.grp){box.innerHTML=gridOf(L);return}
   const groups=new Map(),none={publisher:"Sem editora",status:"Sem situação",col:"Sem coleção",series:"Sem série",genre:"Sem gênero"}[S.grp];
@@ -3948,6 +3969,8 @@ function toggleQueue(id){const m=LIB[id];if(!m)return;m.queue=m.queue==null?Date
 function moveQueue(id,d){const q=queueOf(),i=q.findIndex(m=>m.id===id),j=i+d;if(i<0||j<0||j>=q.length)return;[q[i],q[j]]=[q[j],q[i]];const base=Date.now();q.forEach((m,k)=>{m.queue=base+k;touch(m.id)});renderAll()}
 function toggleRead(id){const m=LIB[id];if(!m)return;m.read=!m.read;if(!m.read&&m.page>=m.pages-1)m.page=0;touch(id);if(!R.open)renderAll();toast(m.read?"Marcada como lida.":"Marcada como não lida.")}
 function addCol(n){const id="c_"+hash(n+Date.now());COLS[id]={name:n,updatedAt:Date.now()};saveSoon();push(id,100);renderAll();return id}
+let colT=0;
+function setCol(id,c,on){const m=LIB[id];if(!m||!COLS[c]||m.collections.includes(c)===on)return;m.collections=on?m.collections.concat(c):m.collections.filter(x=>x!==c);touch(id);clearTimeout(colT);colT=setTimeout(renderAll,120)}
 function delCol(id){delete COLS[id];for(const m of Object.values(LIB))if(m.collections.includes(id)){m.collections=m.collections.filter(c=>c!==id);touch(m.id)}if(S.col===id)S.col="";saveSet();saveSoon();push(id,100);renderAll()}
 let qT=0;$("q").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(renderSearch,90)});
 document.addEventListener("click",e=>{
@@ -3956,7 +3979,7 @@ document.addEventListener("click",e=>{
   if(d.chip){S.chip=d.chip;saveSet();renderLib()}
   else if(d.read)openReader(d.read);
   else if(d.more)Sheet.open("more",d.more);
-  else if(d.col){S.col=S.col===d.col?"":d.col;saveSet();renderLib()}
+  else if(d.col){S.col=S.col===d.col?"":d.col;saveSet();renderLib();if(S.col)scrollTo(0,0)}
   else if(d.sheet)Sheet.open(d.sheet);
   else if(d.say){$("q").value=d.say;renderSearch()}
   else if(d.act)Acts[d.act]?.(d.arg,t);
@@ -4643,15 +4666,36 @@ const Views={
   add:()=>["Importar",box(`<label class="row plain" for="file"><span>Escolher arquivos<small>CBZ, CBR, PDF e EPUB. Ficam guardados neste aparelho.</small></span></label>`,`<label class="row plain" for="dir"><span>${COPYDIR?"Importar uma pasta inteira":"Abrir uma pasta"}<small>${COPYDIR?"Copia todas as HQs da pasta para o app, para ler sem internet. A primeira subpasta vira coleção, e a pasta do arquivo vira série. Pôs HQs novas na pasta? Importe de novo: só entram as que faltam.":"Lê a pasta inteira sem copiar. A primeira subpasta vira coleção, e a pasta do arquivo vira série. Reabra a pasta a cada visita."}</small></span></label>`)+hint("No computador, você também pode arrastar os arquivos para a página.")],
   lib:()=>{const o=(k,t,l)=>sel(k,t,[["",k==="gen"?"Todos":"Todas"],...l.map(v=>[esc(v),esc(v)])]);return ["Filtrar e ordenar",box(o("pub","Editora",uniqOf("publisher")),o("gen","Gênero",uniqOf("genre")),o("st","Situação",["Em andamento","Encerrada"]))
     +head("Organizar")+box(sel("grp","Dividir por",[["","Não dividir"],["publisher","Editora"],["status","Situação"],["col","Coleção"],["series","Série"],["genre","Gênero"]]),sel("sort","Ordenar por",[["order","Ordem de leitura"],["title","Título"],["added","Adicionadas agora"],["last","Lidas agora"],["prog","Progresso"],["size","Tamanho"]]),sel("view","Visualização",[["","Capas grandes"],["compact","Só capas"],["list","Lista"]]))+box(act("clear","Limpar filtros")).replace('class="box"','class="box" style="margin-top:14px"')]},
-  cols:()=>["Coleções",Object.entries(COLS).sort((a,b)=>coll.compare(a[1].name,b[1].name)).map(([k,c])=>`<div class="box" style="margin-bottom:8px;padding:8px"><form data-form="col" data-id="${esc(k)}" style="margin:0"><input value="${esc(c.name)}" maxlength="60" aria-label="Nome da coleção" required><button class="btn alt" type="submit">Renomear</button></form></div>${box(act("delCol","Apagar coleção",k,"bad")).replace('class="box"','class="box" style="margin-bottom:18px"')}`).join("")
-    +`<form data-form="newcol"><input placeholder="Nova coleção" maxlength="60" aria-label="Nome da nova coleção" required><button class="btn" type="submit">Criar</button></form>`+hint("Para pôr uma HQ numa coleção, abra as opções dela e toque em Editar.")],
-  more:id=>{const m=LIB[id];if(!m)return ["",""];return [esc(m.title),box(act("read",m.lastRead?"Continuar lendo":"Ler",id),act("edit","Editar informações e capa",id),act("queue",m.queue==null?"Adicionar à fila de leitura":"Tirar da fila",id),m.queue!=null?act("qUp","Subir na fila",id)+act("qDown","Descer na fila",id):"",act("readL",m.read?"Marcar como não lida":"Marcar como lida",id),act("del","Remover da biblioteca",id,"bad"))
+  cols:()=>["Coleções",newColForm()+hint("Dê um nome, como Batman, e toque em Criar. Em seguida você escolhe as HQs.")
+    +(colsSorted().length?head("Suas coleções")+box(...colsSorted().map(([k,c])=>act("colx",`${esc(c.name)}<small>${nHQ(inColl(k).length)}</small>`,k))):"")],
+  colx:id=>{const c=COLS[id];if(!c)return ["",""];return [esc(c.name),box(act("pick","Escolher HQs",id))+`<form data-form="col" data-id="${esc(id)}"><input value="${esc(c.name)}" maxlength="60" aria-label="Nome da coleção" required><button class="btn alt" type="submit">Renomear</button></form>`+box(act("delCol","Apagar coleção",id,"bad")).replace('class="box"','class="box gap"')+hint("Apagar a coleção não apaga as HQs.")]},
+  /* escolher várias HQs de uma vez: as que já estão e as de nome parecido vêm primeiro */
+  pick:id=>{const c=COLS[id];if(!c)return ["",""];const w=fold(c.name),rank=m=>m.collections.includes(id)?0:fold([m.title,m.series,m.fileName].join(" ")).includes(w)?1:2;
+    Pick.id=id;Pick.L=Object.values(LIB).sort(byOrder).map(m=>[rank(m),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1].id);
+    return [esc(c.name),`<input id="pkQ" type="search" placeholder="Filtrar pelo nome" aria-label="Filtrar HQs pelo nome" autocomplete="off"><p class="hint">Ligue as HQs que entram nesta coleção. Fica salvo na hora.</p><div id="pkL">${Pick.rows("")}</div>`]},
+  incol:id=>{const m=LIB[id];if(!m)return ["",""];return ["Coleções",hint(`Em quais coleções fica “${esc(m.title)}”?`)+(colsSorted().length?box(...colsSorted().map(([k,c])=>Pick.row(esc(c.name),"",id,k))):"")+newColForm(id)]},
+  more:id=>{const m=LIB[id];if(!m)return ["",""];return [esc(m.title),box(act("read",m.lastRead?"Continuar lendo":"Ler",id),act("incol","Colocar em uma coleção",id),act("edit","Editar informações e capa",id),act("queue",m.queue==null?"Adicionar à fila de leitura":"Tirar da fila",id),m.queue!=null?act("qUp","Subir na fila",id)+act("qDown","Descer na fila",id):"",act("readL",m.read?"Marcar como não lida":"Marcar como lida",id),act("del","Remover da biblioteca",id,"bad"))
     +hint(esc([fmtMB(m.size),plural(m.pages,"página","páginas"),m.format.toUpperCase(),fmtT(m.seconds||0)+" de leitura"].filter(Boolean).join(" · ")))]}
 };
+const newColForm=(id="")=>`<form data-form="newcol" data-id="${esc(id)}"><input placeholder="Nome da nova coleção" maxlength="60" aria-label="Nome da nova coleção" autocomplete="off" required><button class="btn" type="submit">Criar</button></form>`;
+const Pick={
+  id:"",L:[],
+  row:(t,img,m,c)=>`<label class="row pk">${img}<span>${t}</span><input type="checkbox" role="switch" data-pm="${esc(m)}" data-pc="${esc(c)}"${LIB[m].collections.includes(c)?" checked":""}></label>`,
+  shown(q){q=fold(q.trim());return this.L.filter(i=>LIB[i]&&(!q||fold([LIB[i].title,LIB[i].series,LIB[i].publisher,LIB[i].fileName].join(" ")).includes(q)))},
+  rows(q){
+    const L=this.shown(q),all=L.length&&L.every(i=>LIB[i].collections.includes(this.id));
+    if(!L.length)return `<p class="hint">Nenhuma HQ com esse nome.</p>`;
+    return (q.trim()?box(act("pickAll",all?`Tirar as ${L.length} da coleção`:`Colocar as ${L.length} na coleção`,all?"":"1")).replace('class="box"','class="box" style="margin-bottom:14px"'):"")
+      +box(...L.map(i=>this.row(esc(LIB[i].title||LIB[i].fileName),`<img src="${esc(coverSrc(LIB[i]))}" alt="" loading="lazy" decoding="async">`,i,this.id)));
+  },
+  draw(){$("pkL").innerHTML=this.rows($("pkQ").value)}
+};
+$("sh").addEventListener("input",e=>{if(e.target.id==="pkQ")Pick.draw()});
+$("sh").addEventListener("change",e=>{const d=e.target.dataset;if(d.pm)setCol(d.pm,d.pc,e.target.checked)});
 const Sheet={
   stack:[],
   open(v,arg){this.stack=[[v,arg]];this.draw();if(!$("sh").open)$("sh").showModal()},
-  go(v){this.stack.push([v]);this.draw()},
+  go(v,arg){this.stack.push([v,arg]);this.draw()},
   back(){this.stack.pop();this.stack.length?this.draw():$("sh").close()},
   draw(){const [v,arg]=this.stack[this.stack.length-1],[t,h]=Views[v](arg);$("shT").innerHTML=t;$("shB").innerHTML=h;$("shBack").style.visibility=this.stack.length>1?"":"hidden";$("sh").scrollTop=0;Pref.sync()},
   close(){$("sh").close()}
@@ -4667,7 +4711,10 @@ const Acts={
   async cover(){const m=R.m,i=R.idx;try{m.coverThumb=await thumb(R.s,i);m.cover=i;uploadCover(m.id);touch(m.id);toast(`A página ${i+1} agora é a capa.`)}catch(e){toast("Não foi possível usar esta página como capa.")}},
   readR(){toggleRead(R.m.id);Sheet.draw()},
   read(a){Sheet.close();openReader(a)},edit(a){Sheet.close();openEdit(a)},queue(a){toggleQueue(a);Sheet.draw()},qUp(a){moveQueue(a,-1)},qDown(a){moveQueue(a,1)},readL(a){toggleRead(a);Sheet.draw()},
-  del(a,b){sure(b,()=>{Sheet.close();removeComic(a)})},delCol(a,b){sure(b,()=>{delCol(a);Sheet.draw()})},
+  del(a,b){sure(b,()=>{Sheet.close();removeComic(a)})},delCol(a,b){sure(b,()=>{delCol(a);Sheet.back();toast("Coleção apagada. As HQs continuam na biblioteca.")})},
+  /* abrem por cima da folha atual ou direto da biblioteca */
+  pick(a){$("sh").open?Sheet.go("pick",a):Sheet.open("pick",a)},colx(a){$("sh").open?Sheet.go("colx",a):Sheet.open("colx",a)},incol(a){Sheet.go("incol",a)},
+  pickAll(a){for(const i of Pick.shown($("pkQ").value))setCol(i,Pick.id,!!a);Pick.draw()},
   clear(){Object.assign(S,{chip:"all",pub:"",st:"",col:"",gen:""});saveSet();renderLib();Pref.sync()}
 };
 $("shX").onclick=()=>Sheet.close();$("shBack").onclick=()=>Sheet.back();
@@ -4679,7 +4726,10 @@ $("sh").addEventListener("click",e=>{
 $("sh").addEventListener("submit",e=>{
   e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(!v)return;
   if(f.dataset.form==="preset"){const p={name:v,manga:!!R.m?.manga};for(const k of PKEYS)p[k]=S[k];S.presets=S.presets.filter(x=>x.name!==v).concat(p);saveSet();toast("Predefinição salva.")}
-  else if(f.dataset.form==="newcol")addCol(v);
+  else if(f.dataset.form==="newcol"){
+    const id=(Object.entries(COLS).find(([,c])=>fold(c.name)===fold(v))||[])[0]||addCol(v);
+    if(f.dataset.id)setCol(f.dataset.id,id,true);else{Sheet.go("pick",id);return}
+  }
   else if(f.dataset.form==="col"&&COLS[f.dataset.id]){const id=f.dataset.id;COLS[id]={name:v,updatedAt:Date.now()};saveSoon();push(id,100);renderAll();toast("Coleção renomeada.")}
   Sheet.draw();
 });
